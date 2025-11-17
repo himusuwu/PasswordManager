@@ -3,6 +3,8 @@
 #include <string>
 #include <algorithm>
 #include <random>
+#include <fstream>
+#include <sstream>
 
 #include "add.h"
 
@@ -22,6 +24,80 @@ const std::vector<char> special =
     '>', '/', '?', '|'
 };
 
+std::string xorCipher( const std::string& data, const std::string& key )
+{
+    std::string result = data;
+
+    for( size_t i = 0; i < data.size(); i++ )
+    {
+        result[ i ] = data[ i ] ^ key[ i % key.size() ];
+    }
+
+    return result;
+}
+
+void saveToFile( const std::vector<Input>& entries, const std::string& masterKey )
+{
+    std::ofstream file( "data.txt", std::ios::app );
+
+    for(const auto& entry : entries)
+    {
+        std::string line = entry.login + "|" + entry.pass;
+
+        std::string encrypted = xorCipher( line, masterKey );
+
+        for( unsigned char c : encrypted )
+        {
+            file << std::hex << (int)c << " ";
+        }
+
+        file << std::endl;
+    }
+
+    file.close();
+}
+
+std::vector<Input> loadFromFile( const std::string& masterKey )
+{
+    std::vector<Input> entries;
+    std::ifstream file("data.txt");
+
+    if(!file.is_open())
+    {
+        return entries;
+    }
+
+    std::string line{};
+
+    while(getline( file, line ))
+    {
+        std::string encrypted;
+        std::istringstream iss(line);
+        int hexVal{};
+
+        while(iss >> std::hex >> hexVal)
+        {
+            encrypted += (char)hexVal;
+        }
+
+        std::string decrypted = xorCipher( encrypted, masterKey );
+
+        size_t pos = decrypted.find( '|' );
+
+        if( pos != std::string::npos )
+        {
+            Input entry;
+            entry.login = decrypted.substr( 0, pos );
+            entry.pass = decrypted.substr( pos + 1 );
+            entries.push_back( entry );
+        }
+    }
+
+    file.close();
+
+    return entries;
+}
+
 std::string genPass()
 {
     std::random_device rd;
@@ -29,7 +105,7 @@ std::string genPass()
 
     std::uniform_int_distribution<> passSize_dist( 15, 20 );
     std::uniform_int_distribution<> ulcase_dist( 0, lcase.size() - 1 );
-    std::uniform_int_distribution<> special_dist( 0, special.size() );
+    std::uniform_int_distribution<> special_dist( 0, special.size() - 1 );
     std::uniform_int_distribution<> coin_flip(0, 1);
 
     std::vector<char> CHpass;
@@ -65,8 +141,6 @@ std::string genPass()
 
 std::vector<Input> addNewEntry()
 {
-    system("clear");
-
     std::vector<Input> input;
 
     std::string login;
