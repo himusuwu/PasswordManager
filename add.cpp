@@ -38,7 +38,22 @@ std::string xorCipher( const std::string& data, const std::string& key )
 
 void saveToFile( const std::vector<Input>& entries, const std::string& masterKey )
 {
+    std::ifstream infile("data.txt");
+
+    int lineCount = 0;
+
+    std::string tempLine;
+
+    while( std::getline( infile, tempLine ) )
+    {
+        lineCount++;
+    }
+
+    infile.close();
+
     std::ofstream file( "data.txt", std::ios::app );
+
+    int i = lineCount + 1;
 
     for(const auto& entry : entries)
     {
@@ -46,12 +61,15 @@ void saveToFile( const std::vector<Input>& entries, const std::string& masterKey
 
         std::string encrypted = xorCipher( line, masterKey );
 
+        file << i << ". ";
+
         for( unsigned char c : encrypted )
         {
             file << std::hex << (int)c << " ";
         }
 
         file << std::endl;
+        i++;
     }
 
     file.close();
@@ -71,6 +89,13 @@ std::vector<Input> loadFromFile( const std::string& masterKey )
 
     while(getline( file, line ))
     {
+        size_t dotPos = line.find(". ");
+
+        if( dotPos != std::string::npos )
+        {
+            line = line.substr( dotPos + 2 );
+        }
+
         std::string encrypted;
         std::istringstream iss(line);
         int hexVal{};
@@ -106,7 +131,7 @@ std::string genPass()
     std::uniform_int_distribution<> passSize_dist( 15, 20 );
     std::uniform_int_distribution<> ulcase_dist( 0, lcase.size() - 1 );
     std::uniform_int_distribution<> special_dist( 0, special.size() - 1 );
-    std::uniform_int_distribution<> coin_flip(0, 1);
+    std::uniform_int_distribution<> coin_flip( 0, 1 );
 
     std::vector<char> CHpass;
 
@@ -134,9 +159,9 @@ std::string genPass()
         }
     }
 
-    std::shuffle(CHpass.begin(), CHpass.end(), gen);
+    std::shuffle( CHpass.begin(), CHpass.end(), gen );
 
-    return std::string(CHpass.begin(), CHpass.end());
+    return std::string( CHpass.begin(), CHpass.end() );
 }
 
 std::vector<Input> addNewEntry()
